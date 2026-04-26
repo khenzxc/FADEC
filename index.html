@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GE9X FADEC — DPR Aviation College</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060810;
+  --panel: rgba(8,14,22,0.92);
+  --panel2: rgba(12,20,32,0.85);
+  --glow-green: #00ff88;
+  --glow-cyan: #00d4ff;
+  --glow-amber: #ffb300;
+  --glow-red: #ff3040;
+  --text: #c8dde8;
+  --text-dim: #3a5a72;
+  --border-glow: rgba(0,212,255,0.25);
+  --border-subtle: rgba(0,212,255,0.08);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Starfield BG */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% -20%, rgba(0,80,160,0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 110%, rgba(0,160,80,0.08) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Scanline */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,180,255,0.015) 3px,rgba(0,180,255,0.015) 4px);
+  pointer-events: none;
+  z-index: 999;
+}
+
+/* ── HEADER ── */
+.hdr {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2.5rem;
+  height: 60px;
+  background: linear-gradient(180deg, rgba(0,20,40,0.95) 0%, rgba(4,10,20,0.98) 100%);
+  border-bottom: 1px solid rgba(0,212,255,0.15);
+  box-shadow: 0 1px 30px rgba(0,0,0,0.8), 0 0 60px rgba(0,80,160,0.1) inset;
+}
+
+.hdr-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.6rem;
+  letter-spacing: 4px;
+  color: var(--glow-cyan);
+  text-shadow: 0 0 20px rgba(0,212,255,0.6), 0 0 40px rgba(0,212,255,0.3);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hdr-logo-badge {
+  background: var(--glow-cyan);
+  color: #000;
+  font-size: 0.7rem;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 700;
+  padding: 3px 8px;
+  letter-spacing: 2px;
+  clip-path: polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);
+}
+
+.hdr-center {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  letter-spacing: 3px;
+  text-align: center;
+}
+
+.hdr-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hdr-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  box-shadow: none;
+}
+.hdr-indicator.live {
+  background: var(--glow-green);
+  box-shadow: 0 0 8px var(--glow-green), 0 0 16px rgba(0,255,136,0.4);
+  animation: blink 2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ── MAIN LAYOUT ── */
+.cockpit {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 300px 1fr 300px;
+  grid-template-rows: auto auto;
+  gap: 2px;
+  padding: 2px;
+  min-height: calc(100vh - 60px);
+}
+
+/* ── GLASS PANEL BASE ── */
+.glass-panel {
+  background: var(--panel);
+  border: 1px solid var(--border-subtle);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg,
+    rgba(255,255,255,0.04) 0%,
+    transparent 40%,
+    rgba(0,100,200,0.03) 100%);
+  pointer-events: none;
+}
+
+/* ── PANELS ── */
+.panel-left  { grid-column: 1; grid-row: 1/3; display: flex; flex-direction: column; gap: 2px; }
+.panel-center { grid-column: 2; grid-row: 1; }
+.panel-right { grid-column: 3; grid-row: 1/3; display: flex; flex-direction: column; gap: 2px; }
+.panel-bottom { grid-column: 1/4; grid-row: 2; }
+
+/* ── SECTION STYLES ── */
+.sect {
+  padding: 1.2rem 1.4rem;
+}
+
+.sect-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sect-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-subtle), transparent);
+}
+
+/* ── CONTROLS ── */
+.ctrl-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 1.4rem;
+}
+
+.ctrl-btn {
+  position: relative;
+  padding: 12px 16px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  background: rgba(255,255,255,0.03);
+  color: var(--text-dim);
+  border: 1px solid rgba(255,255,255,0.06);
+  cursor: pointer;
+  transition: all 0.2s;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  overflow: hidden;
+}
+
+.ctrl-btn::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--text-dim);
+  transition: all 0.2s;
+}
+
+.ctrl-btn:hover:not(:disabled) {
+  background: rgba(0,212,255,0.06);
+  color: var(--glow-cyan);
+  border-color: rgba(0,212,255,0.2);
+  transform: translateX(2px);
+}
+
+.ctrl-btn:hover:not(:disabled)::before { background: var(--glow-cyan); box-shadow: 0 0 10px var(--glow-cyan); }
+
+.ctrl-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+.ctrl-btn.active {
+  background: rgba(0,255,136,0.07);
+  color: var(--glow-green);
+  border-color: rgba(0,255,136,0.25);
+}
+.ctrl-btn.active::before { background: var(--glow-green); box-shadow: 0 0 12px var(--glow-green); }
+
+.ctrl-btn.start-active {
+  background: rgba(0,255,136,0.1);
+  color: var(--glow-green);
+  border-color: rgba(0,255,136,0.4);
+  animation: startPulse 1.8s infinite;
+}
+@keyframes startPulse {
+  0%,100%{box-shadow:0 0 8px rgba(0,255,136,0.2) inset}
+  50%{box-shadow:0 0 25px rgba(0,255,136,0.5) inset}
+}
+
+/* ── THRUST LEVER ── */
+.thrust-block {
+  margin-bottom: 1.4rem;
+}
+
+.thrust-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+
+.thrust-label {
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  font-family: 'Share Tech Mono', monospace;
+}
+
+.thrust-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  color: var(--glow-green);
+  text-shadow: 0 0 20px rgba(0,255,136,0.5);
+  line-height: 1;
+}
+
+/* Custom 3D slider */
+.lever-track {
+  position: relative;
+  height: 60px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,20,40,0.8) 100%);
+  border: 1px solid rgba(0,212,255,0.1);
+  border-radius: 2px;
+  overflow: visible;
+  margin: 8px 0;
+}
+
+.lever-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: linear-gradient(90deg, rgba(0,255,136,0.15), rgba(0,255,136,0.4));
+  border-right: 2px solid var(--glow-green);
+  box-shadow: 2px 0 20px rgba(0,255,136,0.4);
+  transition: width 0.05s;
+  width: 0%;
+}
+
+/* Zone markers */
+.lever-zones {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.lever-zone {
+  height: 100%;
+  border-right: 1px solid rgba(255,255,255,0.06);
+  position: relative;
+}
+
+.lever-zone-label {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  font-size: 0.5rem;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  font-family: 'Share Tech Mono', monospace;
+  opacity: 0.6;
+}
+
+input[type=range].lever-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+  z-index: 5;
+}
+
+.lever-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 50px;
+  background: linear-gradient(180deg, #1a3050 0%, #0d1e30 50%, #1a3050 100%);
+  border: 1px solid rgba(0,212,255,0.4);
+  border-radius: 2px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.6), 0 0 10px rgba(0,212,255,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+  pointer-events: none;
+  transition: left 0.05s;
+  left: 0%;
+  z-index: 4;
+}
+
+.lever-thumb::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 2px;
+  background: rgba(0,212,255,0.5);
+  box-shadow: 0 4px 0 rgba(0,212,255,0.3), 0 -4px 0 rgba(0,212,255,0.3);
+}
+
+/* ── 3D ARC GAUGE ── */
+.gauge-wrap {
+  margin-bottom: 1.2rem;
+  position: relative;
+}
+
+.gauge-title {
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  font-family: 'Share Tech Mono', monospace;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.gauge-canvas-wrap {
+  position: relative;
+  background: radial-gradient(ellipse at 50% 100%, rgba(0,30,60,0.8) 0%, rgba(4,8,16,0.95) 100%);
+  border: 1px solid rgba(0,212,255,0.08);
+  border-radius: 4px;
+  overflow: visible;
+  box-shadow:
+    inset 0 -1px 0 rgba(0,0,0,0.8),
+    inset 0 1px 0 rgba(255,255,255,0.04),
+    0 8px 30px rgba(0,0,0,0.5);
+}
+
+.gauge-canvas-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,0.03) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 1;
+  border-radius: 4px;
+}
+
+.gauge-canvas-wrap canvas {
+  display: block;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: auto;
+}
+
+.gauge-readout {
+  display: block;
+  text-align: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 2px;
+  color: var(--glow-green);
+  text-shadow: 0 0 20px rgba(0,255,136,0.6);
+  padding: 4px 0 8px;
+  background: rgba(4,8,16,0.95);
+  border-top: 1px solid rgba(0,212,255,0.06);
+  white-space: nowrap;
+}
+
+/* ── DATA TABLE ── */
+.data-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.data-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(0,212,255,0.04);
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+
+.data-row::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 0;
+  background: rgba(0,255,136,0.05);
+  transition: width 0.2s;
+}
+
+.data-row:hover::before { width: 100%; }
+.data-row:hover { border-bottom-color: rgba(0,212,255,0.1); }
+
+.data-key {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  font-family: 'Share Tech Mono', monospace;
+  position: relative;
+  z-index: 1;
+}
+
+.data-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: 1px;
+  color: var(--glow-green);
+  text-shadow: 0 0 12px rgba(0,255,136,0.4);
+  position: relative;
+  z-index: 1;
+  transition: all 0.1s;
+}
+
+.data-val.warn { color: var(--glow-red); text-shadow: 0 0 12px rgba(255,48,64,0.5); }
+.data-val.caution { color: var(--glow-amber); text-shadow: 0 0 12px rgba(255,179,0,0.5); }
+.data-val.dim { color: var(--text-dim); text-shadow: none; }
+
+/* ── FADEC FORMULA BOX ── */
+.formula-box {
+  margin: 1rem 1.4rem;
+  padding: 14px 16px;
+  background: rgba(0,180,255,0.04);
+  border: 1px solid rgba(0,180,255,0.12);
+  border-left: 3px solid var(--glow-cyan);
+  position: relative;
+  overflow: hidden;
+}
+
+.formula-box::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--glow-cyan), transparent);
+}
+
+.formula-label {
+  font-size: 0.55rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  font-family: 'Share Tech Mono', monospace;
+  margin-bottom: 8px;
+}
+
+.formula-eq {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 3px;
+  color: var(--glow-cyan);
+  text-shadow: 0 0 20px rgba(0,212,255,0.5);
+  margin-bottom: 4px;
+}
+
+.formula-note {
+  font-size: 0.65rem;
+  color: rgba(0,212,255,0.5);
+  font-family: 'Share Tech Mono', monospace;
+  margin-bottom: 10px;
+}
+
+.formula-state {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--glow-green);
+  letter-spacing: 1px;
+  padding: 6px 10px;
+  background: rgba(0,255,136,0.05);
+  border: 1px solid rgba(0,255,136,0.1);
+}
+
+.formula-state.warn {
+  color: var(--glow-red);
+  background: rgba(255,48,64,0.05);
+  border-color: rgba(255,48,64,0.2);
+  animation: flashText 0.6s infinite alternate;
+}
+
+@keyframes flashText { from{opacity:1} to{opacity:0.5} }
+
+/* ── EICAS STATUS BAR ── */
+.eicas-strip {
+  display: flex;
+  align-items: stretch;
+  background: rgba(4,8,16,0.95);
+  border-top: 1px solid rgba(0,212,255,0.08);
+  overflow: hidden;
+}
+
+.eicas-status-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px;
+}
+
+.eicas-indicator {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  flex-shrink: 0;
+  transition: all 0.3s;
+}
+
+.eicas-indicator.green {
+  background: var(--glow-green);
+  box-shadow: 0 0 12px var(--glow-green), 0 0 24px rgba(0,255,136,0.4);
+  animation: blink 2s infinite;
+}
+
+.eicas-indicator.warn {
+  background: var(--glow-red);
+  box-shadow: 0 0 12px var(--glow-red), 0 0 24px rgba(255,48,64,0.5);
+  animation: blink 0.5s infinite;
+}
+
+.eicas-indicator.caution {
+  background: var(--glow-amber);
+  box-shadow: 0 0 12px var(--glow-amber), 0 0 24px rgba(255,179,0,0.4);
+}
+
+.eicas-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.eicas-msg {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--text);
+  text-transform: uppercase;
+}
+
+.eicas-hint {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--glow-green);
+  letter-spacing: 1px;
+}
+
+.eicas-fault-col {
+  width: 340px;
+  border-left: 1px solid rgba(0,212,255,0.06);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+}
+
+.fault-entry {
+  padding: 4px 8px;
+  border-left: 2px solid var(--glow-red);
+  color: rgba(255,80,80,0.8);
+  background: rgba(255,48,64,0.04);
+  letter-spacing: 0.5px;
+}
+
+.fault-entry.info {
+  border-left-color: var(--glow-cyan);
+  color: rgba(0,212,255,0.7);
+  background: rgba(0,180,255,0.03);
+}
+
+.fault-entry.ok {
+  border-left-color: var(--glow-green);
+  color: rgba(0,255,136,0.6);
+  background: rgba(0,255,136,0.03);
+}
+
+/* ── PRIMARY CENTER DISPLAY ── */
+.primary-display {
+  position: relative;
+  padding: 1.5rem 2rem;
+}
+
+/* Big N1 ring display */
+.n1-ring-display {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3rem;
+  margin-bottom: 1.5rem;
+}
+
+/* ── ENV PANEL ── */
+.env-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 1.4rem 1.4rem;
+}
+
+.env-cell {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(0,212,255,0.06);
+  padding: 10px 12px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s;
+}
+
+.env-cell:hover {
+  border-color: rgba(0,212,255,0.15);
+  background: rgba(0,20,40,0.4);
+}
+
+.env-cell-label {
+  font-size: 0.55rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  font-family: 'Share Tech Mono', monospace;
+  margin-bottom: 4px;
+}
+
+.env-cell-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  letter-spacing: 1px;
+  color: var(--glow-cyan);
+  text-shadow: 0 0 12px rgba(0,212,255,0.4);
+}
+
+/* ── SYSTEM OVERVIEW ── */
+.sys-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 1.4rem 1.4rem;
+}
+
+.sys-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgba(0,0,0,0.25);
+  border: 1px solid rgba(0,255,136,0.05);
+  border-left: 2px solid rgba(0,255,136,0.3);
+  font-size: 0.72rem;
+  transition: all 0.2s;
+}
+
+.sys-item:hover {
+  border-left-color: var(--glow-green);
+  background: rgba(0,255,136,0.04);
+  color: var(--glow-green);
+  transform: translateX(3px);
+}
+
+.sys-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--glow-green);
+  box-shadow: 0 0 6px var(--glow-green);
+  flex-shrink: 0;
+}
+
+/* ── FOOTER ── */
+.ftr {
+  text-align: center;
+  padding: 0.6rem;
+  font-size: 0.58rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  background: rgba(4,8,16,0.95);
+  border-top: 1px solid rgba(0,212,255,0.06);
+  position: relative;
+  z-index: 10;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+/* ── LIVE CLOCK ── */
+.live-clock {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--glow-green);
+  letter-spacing: 2px;
+}
+
+/* ── POWER METER BAR ── */
+.power-bar-wrap {
+  padding: 0 1.4rem;
+  margin-bottom: 1rem;
+}
+
+.power-bar-label {
+  font-size: 0.58rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  font-family: 'Share Tech Mono', monospace;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.power-bar-track {
+  height: 8px;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(0,212,255,0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+.power-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--glow-green), #00ffcc);
+  box-shadow: 0 0 12px rgba(0,255,136,0.6);
+  transition: width 0.1s, background 0.3s;
+  position: relative;
+}
+
+.power-bar-fill.warn { background: linear-gradient(90deg, var(--glow-amber), var(--glow-red)); }
+
+/* Tick marks */
+.power-bar-ticks {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.power-tick {
+  flex: 1;
+  border-right: 1px solid rgba(255,255,255,0.04);
+}
+
+/* ── DECORATIVE CORNERS ── */
+.glass-panel .corner-tl,
+.glass-panel .corner-tr,
+.glass-panel .corner-bl,
+.glass-panel .corner-br {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.corner-tl { top: 0; left: 0; border-top: 1px solid rgba(0,212,255,0.3); border-left: 1px solid rgba(0,212,255,0.3); }
+.corner-tr { top: 0; right: 0; border-top: 1px solid rgba(0,212,255,0.3); border-right: 1px solid rgba(0,212,255,0.3); }
+.corner-bl { bottom: 0; left: 0; border-bottom: 1px solid rgba(0,212,255,0.3); border-left: 1px solid rgba(0,212,255,0.3); }
+.corner-br { bottom: 0; right: 0; border-bottom: 1px solid rgba(0,212,255,0.3); border-right: 1px solid rgba(0,212,255,0.3); }
+
+/* Animated edge light */
+.panel-edge-light {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0,212,255,0.4), transparent);
+  animation: edgeSweep 4s linear infinite;
+}
+
+@keyframes edgeSweep {
+  0%  { background-position: -100% 0; opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100%{ background-position: 200% 0; opacity: 0; }
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .cockpit { grid-template-columns: 1fr; }
+  .panel-left, .panel-right, .panel-center, .panel-bottom { grid-column: 1; grid-row: auto; }
+  .eicas-fault-col { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-logo">
+    <span class="hdr-logo-badge">DPR</span>
+    GE9X FADEC
+  </div>
+  <div class="hdr-center">
+    B777-STYLE EICAS &nbsp;·&nbsp; ENGINE CONTROL SIMULATOR<br>
+    <span class="live-clock" id="clock">--:--:--</span>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-indicator" id="sys-indicator"></div>
+    <span style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;letter-spacing:1px;color:var(--text-dim)" id="sys-label">OFFLINE</span>
+  </div>
+</header>
+
+<!-- COCKPIT GRID -->
+<div class="cockpit">
+
+  <!-- ══ LEFT PANEL: Controls & Gauges ══ -->
+  <div class="panel-left">
+
+    <!-- Control Panel -->
+    <div class="glass-panel">
+      <div class="corner-tl"></div><div class="corner-tr"></div>
+      <div class="corner-bl"></div><div class="corner-br"></div>
+      <div class="panel-edge-light"></div>
+      <div class="sect">
+        <div class="sect-label">ENGINE CONTROL</div>
+
+        <div class="ctrl-btns">
+          <button class="ctrl-btn" id="btn-master" onclick="toggleMaster()">⏻ &nbsp;MASTER POWER</button>
+          <button class="ctrl-btn" id="btn-engine" onclick="toggleEngine()" disabled>⚡ &nbsp;ENGINE SYSTEMS</button>
+          <button class="ctrl-btn" id="btn-start"  onclick="startEngine()" disabled>▶ &nbsp;ENGINE START</button>
+        </div>
+
+        <div class="thrust-block">
+          <div class="thrust-header">
+            <span class="thrust-label">THRUST LEVER ANGLE</span>
+            <span class="thrust-val" id="tla-val">0%</span>
+          </div>
+
+          <div class="lever-track">
+            <div class="lever-fill" id="lever-fill"></div>
+            <!-- Zone lines -->
+            <div class="lever-zones">
+              <div class="lever-zone" style="width:22%"><span class="lever-zone-label">IDLE</span></div>
+              <div class="lever-zone" style="width:43%"><span class="lever-zone-label">CLIMB</span></div>
+              <div class="lever-zone" style="width:20%"><span class="lever-zone-label">CRUISE</span></div>
+              <div class="lever-zone" style="width:15%"><span class="lever-zone-label">TO</span></div>
+            </div>
+            <div class="lever-thumb" id="lever-thumb"></div>
+            <input type="range" class="lever-input" id="tla-slider" min="0" max="100" value="0" step="1" disabled oninput="onThrottle()">
+          </div>
+
+          <div class="power-bar-wrap" style="padding:0; margin-top:6px;">
+            <div class="power-bar-track">
+              <div class="power-bar-fill" id="power-fill"></div>
+              <div class="power-bar-ticks">
+                <div class="power-tick"></div><div class="power-tick"></div>
+                <div class="power-tick"></div><div class="power-tick"></div>
+                <div class="power-tick"></div><div class="power-tick"></div>
+                <div class="power-tick"></div><div class="power-tick"></div>
+                <div class="power-tick"></div><div class="power-tick"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- EGT Gauge -->
+    <div class="glass-panel" style="flex:1">
+      <div class="panel-edge-light" style="animation-delay:1s"></div>
+      <div class="sect" style="padding-bottom:0">
+        <div class="sect-label">EGT — EXHAUST GAS TEMP</div>
+        <div class="gauge-wrap">
+          <div class="gauge-canvas-wrap">
+            <canvas id="egt-canvas" width="272" height="155"></canvas>
+            <div class="gauge-readout" id="gauge-egt-num" style="color:var(--glow-green)">320 °C</div>
+          </div>
+        </div>
+      </div>
+      <div class="sect" style="padding-top:0.5rem">
+        <div class="sect-label">N1 FAN SPEED</div>
+        <div class="gauge-wrap">
+          <div class="gauge-canvas-wrap">
+            <canvas id="n1-canvas" width="272" height="155"></canvas>
+            <div class="gauge-readout" id="gauge-n1-num" style="color:var(--glow-green)">0.0 %</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ CENTER PANEL: Primary Data ══ -->
+  <div class="panel-center glass-panel">
+    <div class="corner-tl"></div><div class="corner-tr"></div>
+    <div class="corner-bl"></div><div class="corner-br"></div>
+    <div class="panel-edge-light" style="animation-delay:0.5s"></div>
+
+    <div class="sect" style="padding-bottom:0.5rem">
+      <div class="sect-label">PRIMARY ENGINE DATA</div>
+    </div>
+
+    <div class="data-grid">
+      <div class="data-row"><span class="data-key">N1 FAN</span><span class="data-val dim" id="d-n1">0.0 %</span></div>
+      <div class="data-row"><span class="data-key">N2 CORE</span><span class="data-val dim" id="d-n2">0.0 %</span></div>
+      <div class="data-row"><span class="data-key">EGT</span><span class="data-val dim" id="d-egt">320 °C</span></div>
+      <div class="data-row"><span class="data-key">FUEL FLOW</span><span class="data-val dim" id="d-ff">0.00 kg/s</span></div>
+      <div class="data-row"><span class="data-key">THRUST</span><span class="data-val dim" id="d-thrust">0.0 %</span></div>
+      <div class="data-row"><span class="data-key">OIL PRESSURE</span><span class="data-val dim" id="d-oil">0 PSI</span></div>
+      <div class="data-row"><span class="data-key">VIBRATION</span><span class="data-val dim" id="d-vib">0.0 units</span></div>
+      <div class="data-row"><span class="data-key">AIR MASS FLOW Wₐ</span><span class="data-val dim" id="d-wa">0.0 kg/s</span></div>
+      <div class="data-row"><span class="data-key">FUEL FLOW Wf</span><span class="data-val dim" id="d-wf">0.00 kg/s</span></div>
+      <div class="data-row"><span class="data-key">AIR / FUEL RATIO</span><span class="data-val dim" id="d-afr">— : 1</span></div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-label">FADEC GOLDEN RULE — STOICHIOMETRIC CONTROL</div>
+      <div class="formula-eq">Wf = Wₐ ÷ 15</div>
+      <div class="formula-note">15 units air : 1 unit fuel (stoichiometric ratio)</div>
+      <div class="formula-state" id="algo-state">STANDBY — Engine not running</div>
+    </div>
+
+  </div>
+
+  <!-- ══ RIGHT PANEL: System & Environment ══ -->
+  <div class="panel-right">
+
+    <!-- System Architecture -->
+    <div class="glass-panel">
+      <div class="panel-edge-light" style="animation-delay:1.5s"></div>
+      <div class="sect" style="padding-bottom:0.5rem">
+        <div class="sect-label">SYSTEM ARCHITECTURE</div>
+      </div>
+      <div class="sys-items">
+        <div class="sys-item"><div class="sys-dot"></div>ECU — Digital brain processing sensor inputs</div>
+        <div class="sys-item"><div class="sys-dot"></div>Sensors — Real-time EGT, N1/N2, P3, Tₐₘᵦ probes</div>
+        <div class="sys-item"><div class="sys-dot"></div>Actuators — Fuel valve, thrust control solenoids</div>
+        <div class="sys-item"><div class="sys-dot"></div>Feedback Loop — Continuous monitoring & correction</div>
+      </div>
+    </div>
+
+    <!-- Environmental Sensors -->
+    <div class="glass-panel" style="flex:1">
+      <div class="panel-edge-light" style="animation-delay:2s"></div>
+      <div class="sect" style="padding-bottom:0.5rem">
+        <div class="sect-label">ENVIRONMENTAL CONDITIONS</div>
+      </div>
+      <div class="env-grid">
+        <div class="env-cell">
+          <div class="env-cell-label">AMB TEMP Tₐₘᵦ</div>
+          <div class="env-cell-val" id="env-tamb">-56 °C</div>
+        </div>
+        <div class="env-cell">
+          <div class="env-cell-label">INLET PRESSURE P3</div>
+          <div class="env-cell-val" id="env-p3">22.5 kPa</div>
+        </div>
+        <div class="env-cell">
+          <div class="env-cell-label">COMP INLET T2</div>
+          <div class="env-cell-val" id="env-t2">-56 °C</div>
+        </div>
+        <div class="env-cell">
+          <div class="env-cell-label">TURBINE OUT T4</div>
+          <div class="env-cell-val" id="env-t4">320 °C</div>
+        </div>
+      </div>
+
+      <!-- Mini spark trend (canvas) -->
+      <div class="sect" style="padding-top:0">
+        <div class="sect-label">EGT TREND</div>
+        <div style="background:rgba(0,0,0,0.3);border:1px solid rgba(0,212,255,0.06);padding:6px;">
+          <canvas id="trend-canvas" width="258" height="60" style="display:block"></canvas>
+        </div>
+      </div>
+
+      <!-- N2 bar -->
+      <div class="sect" style="padding-top:0.5rem">
+        <div class="sect-label">N2 CORE SPEED</div>
+        <div style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline;">
+          <span style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--text-dim)">CORE RPM %</span>
+          <span style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:var(--glow-cyan);text-shadow:0 0 12px rgba(0,212,255,0.4)" id="n2-big">0.0 %</span>
+        </div>
+        <div class="power-bar-track" style="height:12px;">
+          <div class="power-bar-fill" id="n2-fill" style="background:linear-gradient(90deg,var(--glow-cyan),#00aaff);box-shadow:0 0 12px rgba(0,180,255,0.5)"></div>
+          <div class="power-bar-ticks"><div class="power-tick"></div><div class="power-tick"></div><div class="power-tick"></div><div class="power-tick"></div><div class="power-tick"></div><div class="power-tick"></div><div class="power-tick"></div><div class="power-tick"></div><div class="power-tick"></div><div class="power-tick"></div></div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ══ BOTTOM: EICAS STATUS ══ -->
+  <div class="panel-bottom glass-panel" style="overflow:visible">
+    <div class="panel-edge-light"></div>
+    <div class="eicas-strip">
+      <div class="eicas-status-main">
+        <div class="eicas-indicator" id="eicas-dot"></div>
+        <div class="eicas-text">
+          <div class="eicas-msg" id="eicas-msg">ENGINE SHUTDOWN</div>
+          <div class="eicas-hint" id="eicas-hint">Press ENGINE START to spool up</div>
+        </div>
+      </div>
+      <div class="eicas-fault-col" id="fault-log">
+        <div style="font-size:0.55rem;letter-spacing:2px;color:var(--text-dim);margin-bottom:4px">FAULT LOG</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer class="ftr">© JEMRICK GUECO &nbsp;·&nbsp; FADEC CBT SIMULATOR &nbsp;·&nbsp; MAJOR PERFORMANCE TASK &nbsp;·&nbsp; DPR AVIATION COLLEGE</footer>
+
+<script>
+// ── STATE ──
+const S = {
+  masterOn:false, engineOn:false, running:false, spooling:false,
+  tla:0, n1:0, n2:0, egt:320, ff:0, thrust:0, oil:0, vib:0, wa:0, wf:0,
+  overTemp:false, spoolTimer:null, updateTimer:null,
+  tamb:-56, p3:22.5, t2:-56, t4:320,
+  egtHistory: new Array(60).fill(320)
+};
+
+const MAX_EGT=1000, IDLE_N1=22, IDLE_N2=58, IDLE_EGT=480, IDLE_OIL=52;
+
+const $ = id => document.getElementById(id);
+
+// DOM refs
+const btnMaster=$('btn-master'), btnEngine=$('btn-engine'), btnStart=$('btn-start');
+const tlaSlider=$('tla-slider'), tlaVal=$('tla-val');
+const leverFill=$('lever-fill'), leverThumb=$('lever-thumb'), powerFill=$('power-fill');
+const dN1=$('d-n1'), dN2=$('d-n2'), dEgt=$('d-egt'), dFf=$('d-ff');
+const dThrust=$('d-thrust'), dOil=$('d-oil'), dVib=$('d-vib');
+const dWa=$('d-wa'), dWf=$('d-wf'), dAfr=$('d-afr');
+const eicasDot=$('eicas-dot'), eicasMsg=$('eicas-msg'), eicasHint=$('eicas-hint');
+const faultLog=$('fault-log'), algoState=$('algo-state');
+const envTamb=$('env-tamb'), envP3=$('env-p3'), envT2=$('env-t2'), envT4=$('env-t4');
+const egtCanvas=$('egt-canvas'), n1Canvas=$('n1-canvas'), trendCanvas=$('trend-canvas');
+const egtCtx=egtCanvas.getContext('2d'), n1Ctx=n1Canvas.getContext('2d'), trendCtx=trendCanvas.getContext('2d');
+const gaugeEgtNum=$('gauge-egt-num'), gaugeN1Num=$('gauge-n1-num');
+const n2Big=$('n2-big'), n2Fill=$('n2-fill');
+const sysIndicator=$('sys-indicator'), sysLabel=$('sys-label');
+
+// ── CLOCK ──
+setInterval(()=>{
+  const n=new Date();
+  $('clock').textContent=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>x.toString().padStart(2,'0')).join(':');
+},1000);
+
+// ── CONTROLS ──
+function toggleMaster(){
+  S.masterOn=!S.masterOn;
+  btnMaster.classList.toggle('active',S.masterOn);
+  btnEngine.disabled=!S.masterOn;
+  if(!S.masterOn){ emergencyShutdown(); }
+  else { setEicas('gray','MASTER POWER ON','Enable ENGINE SYSTEMS to proceed'); }
+}
+
+function toggleEngine(){
+  if(!S.masterOn)return;
+  S.engineOn=!S.engineOn;
+  btnEngine.classList.toggle('active',S.engineOn);
+  btnStart.disabled=!S.engineOn;
+  if(!S.engineOn){ emergencyShutdown(); }
+  else { setEicas('gray','ENGINE SYSTEMS ARMED','Press ENGINE START to spool up'); }
+}
+
+function startEngine(){
+  if(!S.engineOn||S.running||S.spooling)return;
+  S.spooling=true;
+  btnStart.classList.add('start-active');
+  btnStart.disabled=true;
+  tlaSlider.disabled=false;
+  setEicas('green','ENGINE SPOOLING UP...','N1 and N2 spooling to idle...');
+  logFault('FADEC ENGAGED — Spool sequence initiated','info');
+  sysIndicator.classList.add('live');
+  sysLabel.textContent='ONLINE';
+
+  let elapsed=0;
+  const SPOOL=4000, INT=80;
+  S.spoolTimer=setInterval(()=>{
+    elapsed+=INT;
+    const p=Math.min(elapsed/SPOOL,1);
+    const e=1-Math.pow(1-p,3);
+    S.n1=parseFloat((e*IDLE_N1).toFixed(1));
+    S.n2=parseFloat((e*IDLE_N2).toFixed(1));
+    S.egt=Math.round(320+e*(IDLE_EGT-320));
+    S.oil=Math.round(e*IDLE_OIL);
+    S.vib=parseFloat((e*0.4).toFixed(1));
+    S.wa=parseFloat((e*33).toFixed(1));
+    S.ff=parseFloat((S.wa/15).toFixed(2));
+    S.wf=S.ff;
+    renderAll();
+    if(p>=1){
+      clearInterval(S.spoolTimer);
+      S.spooling=false; S.running=true;
+      setEicas('green','ENGINE STABLE — IDLE','Move thrust lever to increase power');
+      logFault('Engine at idle — N1='+S.n1+'% EGT='+S.egt+'°C','ok');
+      S.updateTimer=setInterval(liveUpdate,100);
+    }
+  },INT);
+}
+
+function emergencyShutdown(){
+  clearInterval(S.spoolTimer); clearInterval(S.updateTimer);
+  S.running=false; S.spooling=false;
+  let n1=S.n1,n2=S.n2,egt=S.egt;
+  const wd=setInterval(()=>{
+    n1=Math.max(0,n1-1.5); n2=Math.max(0,n2-2); egt=Math.max(320,egt-8);
+    S.n1=parseFloat(n1.toFixed(1)); S.n2=parseFloat(n2.toFixed(1)); S.egt=Math.round(egt);
+    S.ff=0; S.thrust=0; S.oil=Math.max(0,S.oil-3); S.vib=0; S.wa=0; S.wf=0;
+    tlaSlider.value=0; S.tla=0; tlaVal.textContent='0%';
+    updateLever(0); renderAll();
+    if(n1<=0){ clearInterval(wd); sysIndicator.classList.remove('live'); sysLabel.textContent='OFFLINE'; }
+  },80);
+  btnStart.classList.remove('start-active');
+  btnStart.disabled=!S.engineOn;
+  tlaSlider.disabled=true;
+  setEicas('gray','ENGINE SHUTDOWN','Press ENGINE START to spool up');
+}
+
+function onThrottle(){
+  if(!S.running)return;
+  S.tla=parseInt(tlaSlider.value);
+  tlaVal.textContent=S.tla+'%';
+  updateLever(S.tla);
+}
+
+function updateLever(pct){
+  leverFill.style.width=pct+'%';
+  leverThumb.style.left=pct+'%';
+  powerFill.style.width=pct+'%';
+  powerFill.classList.toggle('warn', pct>80);
+}
+
+function liveUpdate(){
+  if(!S.running)return;
+  const t=S.tla;
+  const tN1=IDLE_N1+(t/100)*(104-IDLE_N1);
+  const tN2=IDLE_N2+(t/100)*(100-IDLE_N2);
+  const tEGT=IDLE_EGT+(t/100)*(960-IDLE_EGT);
+  const tWa=33+(t/100)*167;
+  const tOil=IDLE_OIL+(t/100)*30;
+  const tVib=0.3+(t/100)*1.2;
+  const k=0.06;
+  S.n1=lerp(S.n1,tN1,k);
+  S.n2=lerp(S.n2,tN2,k);
+  S.egt=lerp(S.egt,tEGT,k);
+  S.wa=lerp(S.wa,tWa,k);
+  S.wf=S.wa/15; S.ff=S.wf;
+  S.oil=lerp(S.oil,tOil,k);
+  S.vib=lerp(S.vib,tVib,k);
+  S.thrust=lerp(S.thrust,t,k);
+  S.overTemp=S.egt>MAX_EGT;
+  if(S.overTemp){S.ff*=0.8;S.wf=S.ff;}
+  S.p3=22.5+(S.tla/100)*60;
+  S.t2=-56+(S.tla/100)*50;
+  S.t4=S.egt;
+  S.egtHistory.push(Math.round(S.egt));
+  if(S.egtHistory.length>60) S.egtHistory.shift();
+  renderAll();
+  updateEicasStatus();
+}
+
+function lerp(a,b,t){return a+(b-a)*t;}
+
+function renderAll(){
+  const n1=S.n1.toFixed(1), n2=S.n2.toFixed(1);
+  const egt=Math.round(S.egt), ff=S.ff.toFixed(2);
+  const thrust=S.thrust.toFixed(1), oil=Math.round(S.oil);
+  const vib=S.vib.toFixed(1), wa=S.wa.toFixed(1), wf=S.wf.toFixed(2);
+  const running=S.running||S.spooling;
+
+  function setVal(el,text,danger,caution){
+    el.textContent=text;
+    el.className='data-val'+(danger?' warn':caution?' caution':running?' ':' dim');
+  }
+
+  setVal(dN1,n1+' %',S.n1>100,false);
+  setVal(dN2,n2+' %',S.n2>100,false);
+  setVal(dEgt,egt+' °C',S.egt>MAX_EGT,S.egt>800);
+  setVal(dFf,ff+' kg/s',S.overTemp,false);
+  setVal(dThrust,thrust+' %',false,false);
+  setVal(dOil,oil+' PSI',S.oil<20&&S.running,false);
+  setVal(dVib,vib+' units',S.vib>1.2,false);
+  setVal(dWa,wa+' kg/s',false,false);
+  setVal(dWf,wf+' kg/s',S.overTemp,false);
+  dAfr.textContent=S.running&&S.wa>0?'15 : 1':'— : 1';
+  dAfr.className='data-val'+(S.running&&S.wa>0?'':' dim');
+
+  // N2 bar
+  n2Big.textContent=n2+' %';
+  n2Fill.style.width=Math.min(S.n2,100)+'%';
+
+  // Algo state
+  if(!S.running&&!S.spooling){
+    algoState.textContent='STANDBY — Engine not running';
+    algoState.className='formula-state';
+  } else if(S.overTemp){
+    algoState.textContent='WARNING: EGT > 1000°C — REDUCING Wf × 0.8';
+    algoState.className='formula-state warn';
+  } else {
+    algoState.textContent='ACTIVE — Wf = Wₐ ÷ 15 = '+wf+' kg/s';
+    algoState.className='formula-state';
+  }
+
+  // EGT color
+  const egtColor=S.egt>MAX_EGT?'#ff3040':S.egt>800?'#ffb300':'#00ff88';
+  drawArcGauge(egtCtx,272,155,S.egt,1200,'°C',egtColor);
+  gaugeEgtNum.textContent=egt+' °C';
+  gaugeEgtNum.style.color=egtColor;
+
+  // N1
+  const n1Color=S.n1>100?'#ff3040':'#00ff88';
+  drawArcGauge(n1Ctx,272,155,S.n1,110,'%',n1Color);
+  gaugeN1Num.textContent=n1+' %';
+  gaugeN1Num.style.color=n1Color;
+
+  // Env
+  envTamb.textContent=Math.round(S.tamb)+' °C';
+  envP3.textContent=S.p3.toFixed(1)+' kPa';
+  envT2.textContent=Math.round(S.t2)+' °C';
+  envT4.textContent=Math.round(S.t4)+' °C';
+
+  drawTrend();
+}
+
+// ── 3D ARC GAUGE ──
+function drawArcGauge(ctx,W,H,value,max,unit,color){
+  ctx.clearRect(0,0,W,H);
+  // pivot sits at bottom-centre with a small margin
+  const cx=W/2, cy=H-12, r=Math.min(cx,cy)-10;
+  const sA=Math.PI, eA=0;
+  const frac=Math.min(Math.max(value/max,0),1);
+
+  // Outer bezel glow
+  const bezel=ctx.createRadialGradient(cx,cy,r-2,cx,cy,r+6);
+  bezel.addColorStop(0,'rgba(0,212,255,0.06)');
+  bezel.addColorStop(0.5,'rgba(0,212,255,0.02)');
+  bezel.addColorStop(1,'transparent');
+  ctx.beginPath();
+  ctx.arc(cx,cy,r+5,sA,eA);
+  ctx.strokeStyle=bezel; ctx.lineWidth=10; ctx.stroke();
+
+  // Background track
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,sA,eA);
+  ctx.strokeStyle='rgba(10,20,35,0.9)';
+  ctx.lineWidth=14; ctx.stroke();
+
+  // Danger zone tint
+  const dStart=sA+0.75*Math.PI;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,dStart,eA);
+  ctx.strokeStyle='rgba(255,48,64,0.12)'; ctx.lineWidth=14; ctx.stroke();
+
+  // Tick marks
+  for(let i=0;i<=10;i++){
+    const a=sA+(i/10)*Math.PI;
+    const isMajor=i%5===0;
+    const len=isMajor?13:6;
+    const ri=r-18, ro=ri-len;
+    ctx.beginPath();
+    ctx.moveTo(cx+ri*Math.cos(a),cy+ri*Math.sin(a));
+    ctx.lineTo(cx+ro*Math.cos(a),cy+ro*Math.sin(a));
+    ctx.strokeStyle=i>=8?'rgba(255,48,64,0.6)':'rgba(0,180,255,0.2)';
+    ctx.lineWidth=isMajor?1.5:1; ctx.stroke();
+  }
+
+  // Soft wide glow behind arc
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,sA,sA+frac*Math.PI);
+  ctx.strokeStyle=`${color}22`;
+  ctx.lineWidth=22; ctx.lineCap='round'; ctx.stroke();
+
+  // Value arc
+  const arcEnd=sA+frac*Math.PI;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,sA,arcEnd);
+  ctx.strokeStyle=color; ctx.lineWidth=6; ctx.lineCap='round';
+  ctx.shadowColor=color; ctx.shadowBlur=12; ctx.stroke(); ctx.shadowBlur=0;
+
+  // Needle
+  const nA=sA+frac*Math.PI, nLen=r-20;
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(nA);
+  ctx.beginPath(); ctx.moveTo(-4,0); ctx.lineTo(nLen,0);
+  ctx.strokeStyle='rgba(0,0,0,0.5)'; ctx.lineWidth=3; ctx.lineCap='round'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-4,0); ctx.lineTo(nLen,0);
+  ctx.strokeStyle='#fff'; ctx.lineWidth=1.5;
+  ctx.shadowColor='rgba(255,255,255,0.5)'; ctx.shadowBlur=4; ctx.stroke(); ctx.shadowBlur=0;
+  ctx.restore();
+
+  // Center hub
+  const hubGrad=ctx.createRadialGradient(cx,cy,0,cx,cy,8);
+  hubGrad.addColorStop(0,'#3a5a72'); hubGrad.addColorStop(1,'#0a1525');
+  ctx.beginPath(); ctx.arc(cx,cy,6,0,2*Math.PI);
+  ctx.fillStyle=hubGrad; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy,3,0,2*Math.PI);
+  ctx.fillStyle=color; ctx.shadowColor=color; ctx.shadowBlur=8; ctx.fill(); ctx.shadowBlur=0;
+
+  // Scale labels — kept inside the upper arc area
+  ctx.font='bold 9px "Share Tech Mono",monospace';
+  ctx.fillStyle='rgba(58,90,114,0.8)'; ctx.textAlign='center';
+  ctx.fillText('0', cx+( -r+14)*Math.cos(sA), cy+(-r+14)*Math.sin(sA)+10);
+  ctx.fillText(Math.round(max/2), cx, cy-r+18);
+  ctx.fillText(max, cx+(r-14)*Math.cos(eA), cy+(r-14)*Math.sin(eA)+10);
+}
+
+// ── TREND SPARKLINE ──
+function drawTrend(){
+  const W=trendCanvas.width, H=trendCanvas.height;
+  trendCtx.clearRect(0,0,W,H);
+  const hist=S.egtHistory;
+  const min=Math.min(...hist)-20, max=Math.max(...hist)+20;
+  const range=max-min||1;
+
+  // Grid
+  trendCtx.strokeStyle='rgba(0,212,255,0.05)';
+  trendCtx.lineWidth=1;
+  for(let i=1;i<4;i++){
+    const y=H*(i/4);
+    trendCtx.beginPath(); trendCtx.moveTo(0,y); trendCtx.lineTo(W,y); trendCtx.stroke();
+  }
+
+  // Fill gradient
+  trendCtx.beginPath();
+  hist.forEach((v,i)=>{
+    const x=(i/(hist.length-1))*W;
+    const y=H-(((v-min)/range)*(H-8)+4);
+    i===0?trendCtx.moveTo(x,y):trendCtx.lineTo(x,y);
+  });
+  trendCtx.lineTo(W,H); trendCtx.lineTo(0,H); trendCtx.closePath();
+  const grad=trendCtx.createLinearGradient(0,0,0,H);
+  const c=S.egt>MAX_EGT?'255,48,64':S.egt>800?'255,179,0':'0,255,136';
+  grad.addColorStop(0,`rgba(${c},0.25)`);
+  grad.addColorStop(1,`rgba(${c},0)`);
+  trendCtx.fillStyle=grad; trendCtx.fill();
+
+  // Line
+  trendCtx.beginPath();
+  hist.forEach((v,i)=>{
+    const x=(i/(hist.length-1))*W;
+    const y=H-(((v-min)/range)*(H-8)+4);
+    i===0?trendCtx.moveTo(x,y):trendCtx.lineTo(x,y);
+  });
+  trendCtx.strokeStyle=`rgb(${c})`;
+  trendCtx.lineWidth=1.5; trendCtx.lineJoin='round';
+  trendCtx.shadowColor=`rgb(${c})`; trendCtx.shadowBlur=4; trendCtx.stroke(); trendCtx.shadowBlur=0;
+}
+
+// ── EICAS ──
+function setEicas(type,msg,hint){
+  eicasMsg.textContent=msg; eicasHint.textContent=hint;
+  eicasDot.className='eicas-indicator';
+  if(type==='green') eicasDot.classList.add('green');
+  else if(type==='warn') eicasDot.classList.add('warn');
+  else if(type==='caution') eicasDot.classList.add('caution');
+}
+
+function updateEicasStatus(){
+  if(S.overTemp){
+    setEicas('warn','FADEC WARNING — EGT OVER LIMIT · REDUCING FUEL FLOW','FADEC automatically reducing Wf × 0.8');
+    if(!document.querySelector('.fault-entry.egt')) logFault('FAULT: T4_OVR_TEMP — EGT exceeded 1000°C','fault');
+  } else if(S.egt>800){
+    setEicas('caution','CAUTION: EGT APPROACHING LIMIT','Monitor exhaust temperature closely');
+  } else if(S.tla===0){
+    setEicas('green','ENGINE STABLE — IDLE','Move thrust lever to increase power');
+  } else {
+    setEicas('green','ENGINE AIRWORTHY — NORMAL OPERATION','Wf = Wₐ ÷ 15  |  FADEC ACTIVE');
+  }
+}
+
+function logFault(msg,type='fault'){
+  const el=document.createElement('div');
+  el.className='fault-entry '+(type==='info'?'info':type==='ok'?'ok':'egt');
+  const n=new Date();
+  const ts=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>x.toString().padStart(2,'0')).join(':');
+  el.textContent='['+ts+'] '+msg;
+  // Insert after the label
+  const label=faultLog.querySelector('div');
+  if(label) label.after(el); else faultLog.prepend(el);
+  while(faultLog.querySelectorAll('.fault-entry').length>5)
+    faultLog.removeChild(faultLog.lastElementChild);
+}
+
+// ── INIT ──
+drawArcGauge(egtCtx,272,155,320,1200,'°C','#00ff88');
+drawArcGauge(n1Ctx,272,155,0,110,'%','#00ff88');
+drawTrend();
+</script>
+</body>
+</html>
